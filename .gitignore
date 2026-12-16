@@ -4,3 +4,8 @@ node_modules/
 *.pem
 .terraform/
 *.tfstate*
+
+*.pem
+.terraform/
+*.tfstate*
+*.tfvars
