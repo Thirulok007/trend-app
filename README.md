@@ -73,3 +73,6 @@ helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring
 
 ### Grafana
 ![Grafana dashboard](screenshots/grafana.png)
+
+## All Screenshots
+[View all project screenshots](SCREENSHOTS.md)
