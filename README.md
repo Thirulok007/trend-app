@@ -1,91 +1,75 @@
-DevOps Practice Project – Dist Directory
+# Trend App: CI/CD Deployment on AWS EKS
 
-This repository contains the production-ready build files (dist folder) for DevOps practice and deployment exercises.
+A React application (prebuilt `dist` folder) containerized with Nginx and deployed to AWS EKS through a Jenkins pipeline. The app runs on port 3000.
 
-It is intentionally structured to help learners focus on CI/CD pipelines, hosting, containerization, and infrastructure setup rather than application development.
+**Flow:** GitHub push → Webhook → Jenkins → Docker build → DockerHub → EKS → LoadBalancer
 
-📁 What This Repository Contains
+## Setup instructions
 
-dist/ – Compiled and production-ready static files
+**Prerequisites:** Git, Docker, Terraform, AWS CLI, kubectl, an AWS account and a DockerHub account.
 
-HTML
+### 1. Run locally
+```
+git clone https://github.com/Thirulok007/trend-app.git
+cd trend-app
+docker build -t trend-app .
+docker run -d -p 3000:3000 trend-app
+```
+Open http://localhost:3000
 
-CSS
+### 2. Provision infrastructure
+```
+cd terraform
+terraform init
+terraform apply
+```
+Creates the VPC, public subnets, internet gateway, IAM roles, EKS cluster `trend-eks` with 2 worker nodes, and an EC2 server for Jenkins (region `ap-southeast-2`).
 
-JavaScript
+### 3. Configure Jenkins
+- Install the Docker, Git, Kubernetes and Pipeline plugins.
+- Add DockerHub credentials with the ID `dockerhub-creds`.
+- Create a Pipeline job from SCM pointing to this repository (`Jenkinsfile`).
+- In GitHub, add a webhook to `http://<jenkins-ip>:8080/github-webhook/`.
 
-Assets (images, fonts, etc.)
+## Pipeline explanation
 
-These files are ready to deploy to:
+| Stage | What it does |
+|---|---|
+| Build | Builds the Docker image, tagged with the build number and `latest` |
+| Push | Logs in to DockerHub and pushes both tags (`thirulok2001/trend-app`) |
+| Deploy | Applies `deployment.yaml` and `service.yaml`, sets the new image and waits for the rollout |
 
-Web servers (Nginx / Apache)
+Every commit triggers the pipeline through the GitHub webhook.
 
-Cloud platforms (AWS S3, Azure Blob, GCP Storage)
+## Monitoring
+Prometheus and Grafana, installed with Helm:
+```
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
+helm install monitoring prometheus-community/kube-prometheus-stack -n monitoring --create-namespace --set grafana.service.type=LoadBalancer
+```
 
-Containerized environments (Docker + Nginx)
+## Deployment details
+- **Application URL:** http://a00ced05a28254b6381a8a2e16256234-1063278291.ap-southeast-2.elb.amazonaws.com:3000
+- **LoadBalancer ARN:** `arn:aws:elasticloadbalancing:ap-southeast-2:439714357813:loadbalancer/a00ced05a28254b6381a8a2e16256234`
 
-Kubernetes clusters
+## Screenshots
 
-CI/CD pipeline demonstrations
+### Application
+![Home page](screenshots/home.png)
+![Collection page](screenshots/collection.png)
 
-🎯 Purpose of This Repository
+### Terraform
+![Terraform apply](screenshots/terraform.png)
 
-This repository is designed for:
+### EKS cluster and application
+![EKS nodes](screenshots/eks-nodes.png)
+![Pods and service](screenshots/kubectl.png)
 
-DevOps beginners
+### GitHub webhook and Jenkins
+![Webhook](screenshots/webhook.png)
+![Build triggered by push](screenshots/webhook-build.png)
+![Jenkins builds](screenshots/jenkins-builds.png)
 
-CI/CD practice
-
-Deployment pipeline testing
-
-Docker & Kubernetes deployment exercises
-
-Web server configuration practice
-
-Reverse proxy and load balancer setup
-
-The goal is to simulate real-world deployment scenarios using already built application files.
-
-❓ Why is there NO package.json?
-
-You may notice that this repository does not include:
-
-package.json
-
-node_modules
-
-Source code (src/)
-
-Build tools configuration
-
-✅ Reason:
-
-This repository only contains the final production build output (dist), not the development source code.
-
-In a typical project:
-
-Developers write source code.
-
-The project is built using tools like:
-
-Node.js
-
-Webpack
-
-Vite
-
-React (or other frameworks)
-
-A dist/ folder is generated.
-
-Only the production build is deployed to servers.
-
-This repository represents step 4 only.
-
-Since this is already the compiled output:
-
-No dependencies are required
-
-No build process is required
-
-No package.json is needed
+### Grafana
+![Grafana dashboard](screenshots/grafana.png)
